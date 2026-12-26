@@ -2,6 +2,10 @@
 
 Tips for getting the most out of Claude Code and AI-assisted development.
 
+**Building an app?** Read the [app standards](APP-STANDARDS.md) for design decisions and a floating widget example. Give the [review checklist](AGENT-CHECKLIST.md) to your coding agent. It includes a task prompt, a regression test and a release handoff.
+
+Tool recipes below reflect different versions. Check your installed version before copying commands. The [earlier guide](https://github.com/tmad4000/vibe-coding-guide/tree/stable/pre-app-standards-2026-12-26) preserves the previous examples.
+
 **Live curated tool list:** the up-to-date companion to this guide — vibe coding tools, workflows, and other good stuff — lives on WikiHub: [Vibe Coding Tools](https://wikihub.md/@jacobcole/systematic-awesome/vibecodingtools) (latest additions at the top). Absolute-beginner path: [Vibe Coding Tutorial](https://wikihub.md/@jacobcole/vibe-coding-tutorial/index).
 
 **New to the terminal?** Start with the [Minimal Terminal Guide](terminal-guide.md) first.
@@ -37,64 +41,15 @@ For visual-only multi-pane work, iTerm2 splits are simpler. For persistent backg
 
 ---
 
-## 0. Get API Access & Use the Best Model
+<a id="0-get-api-access--use-the-best-model"></a>
 
-Before anything else, you need API access to use Claude Code:
+## 0. Choose access and a model for the task
 
-1. **Get an Anthropic API key** at [console.anthropic.com](https://console.anthropic.com)
-2. **Or use Claude Pro/Max subscription** - Claude Code works with your subscription
-3. **Set your API key:**
-   ```bash
-   export ANTHROPIC_API_KEY=your-key-here
-   # Or add to your ~/.zshrc or ~/.bashrc for persistence
-   ```
+Start with [Claude Code authentication](https://code.claude.com/docs/en/authentication). Check which account or project pays for requests. Keep credentials out of shared settings, shell history and commits.
 
-**Use the most capable model (Opus 4.6):**
+Choose a model based on the work. Try a short, representative task with a known result. Compare correctness, latency and cost before choosing a default. For hard changes, spend additional effort on reproducing failures and testing the fix. Check [model configuration](https://code.claude.com/docs/en/model-config) for available choices.
 
-Claude Code defaults to Opus 4.6 for Max/Teams/Pro users. If you're on the API or want to switch models:
-
-```bash
-# In Claude Code, run:
-/model opus
-```
-
-Or set it permanently in `~/.claude/settings.json`:
-```json
-{
-  "model": "opus"
-}
-```
-
-**Skip permissions for faster workflow:**
-
-By default, Claude Code asks permission for many actions. To skip these prompts:
-
-```bash
-claude --dangerously-skip-permissions
-```
-
-**Pro tip:** Use [Espanso](https://espanso.org/) (free, open-source text expander) to expand a short snippet like `cld` into the full command. Much faster than typing it every time. See [`espanso-base.yml`](espanso-base.yml) for a ready-to-use config with shortcuts for Claude Code, Codex, Gemini, SSH, nosleep, and more.
-
-**Extended thinking mode:**
-
-For complex problems, enable extended thinking to let Claude reason more deeply:
-
-- **Toggle with keyboard:** `Option+T` (macOS) or `Alt+T` (Linux/Windows)
-- **Or use natural language:** just say "think harder" or "ultrathink" in your prompt
-
-This gives Claude more "thinking time" for harder tasks.
-
-**Set a default reasoning effort level:**
-
-The `/effort` slash command changes reasoning effort for the current session only. To make it persist across sessions, add `effortLevel` to `~/.claude/settings.json`:
-
-```json
-{
-  "effortLevel": "xhigh"
-}
-```
-
-Valid values: `"low"`, `"medium"`, `"high"`, `"xhigh"`. Use `xhigh` for the deepest reasoning on Opus 4.7 — it's the modern replacement for the old `"max"` value (which still works as a user-facing alias but writes `xhigh` internally).
+Keep approval checks active. Use [scoped permissions](PERMISSIONS.md) for repeated, reviewed actions.
 
 **Keyboard shortcut: Clear input line** `#shortcut`
 
@@ -431,33 +386,15 @@ Claude reads this automatically when working in that directory.
 
 ---
 
-## 6.5. Always Display Version Numbers
+<a id="65-always-display-version-numbers"></a>
 
-**Show your app version** in the user interface - ideally in the account menu, settings, or footer. This helps with:
+## 6.5. Make the running version easy to verify
 
-- **Debugging**: "What version are you on?" is the first support question
-- **Deployment verification**: Confirm changes actually deployed
-- **User awareness**: People like knowing they have the latest
+Generate release information once during the build. Read the same version in About, Settings or a quiet footer and in the deployment check. For a web app, a small public `/version.json` can expose the release version and revision time. Keep private build paths and credentials out of it.
 
-**Implementation:**
+Open the installed app or served site after release. Compare the displayed value to the intended build. If the web endpoint is current and the UI is stale, check cached assets before declaring success.
 
-```typescript
-// Define version (sync with package.json)
-const APP_VERSION = '1.0.0';
-
-// Display in user dropdown footer
-<div className="text-xs text-muted text-center py-1">
-  v{APP_VERSION}
-</div>
-```
-
-**Best locations** (in order of preference):
-1. User account dropdown (bottom)
-2. App sidebar footer
-3. Settings page
-4. Page footer
-
-For multi-app ecosystems (like microservices), displaying version helps users know which service has an issue.
+For a reusable project brief, link the [app standards](APP-STANDARDS.md) and adapt the [agent checklist](AGENT-CHECKLIST.md) to your project.
 
 ---
 
@@ -660,231 +597,21 @@ caddy reload --config ~/Caddyfile
 
 ---
 
-## 12. Permission Tiers: Choose Your Safety Level
+<a id="12-permission-tiers-choose-your-safety-level"></a>
 
-Speed up your workflow by choosing a permission tier that matches your trust level. Three pre-configured tiers available:
+## 12. Choose permissions for the task
 
-### Tier 1: Read-Only (140+ permissions)
-**For:** Exploring unfamiliar code, learning, maximum safety
+Use the [permissions guide](PERMISSIONS.md) to scope an agent, review the legacy JSON examples and check a setup with disposable data. Review what each allowed command can actually do, including changes made by scripts it runs.
 
-Zero modifications. Pure exploration:
-- ✅ All file reading (cat, grep, find, rg)
-- ✅ Git inspection (status, log, diff, blame)
-- ✅ System info (ps, lsof, uptime)
-- ❌ No Write/Edit operations
-- ❌ No git add/commit/push
+<a id="13-safety-protect-against-accidental-deletions"></a>
 
-```bash
-cp ~/Documents/vibe-coding-guide/permissions-read-only.json ~/.claude/settings.local.json
-```
+## 13. Protect against accidental deletions
 
-### Tier 2: Create-Only (200+ permissions) ⭐ RECOMMENDED
-**For:** Active development on trusted projects
+Before cleanup, check the working directory, list the exact targets and preserve local changes. Protect untracked files, ignored data and anything in a shared or synced folder. Prefer a reversible move when uncertain. Verify the result.
 
-Can add/modify, but **never delete**. Perfect for git-tracked development:
-- ✅ Everything from Read-Only
-- ✅ Write, Edit (file operations)
-- ✅ Git write ops (add, commit, push, merge)
-- ✅ File creation (mkdir, touch, cp, mv)
-- ✅ Package install (npm install, pip install)
-- ✅ Build/test (npm run, cargo test, pytest)
-- ❌ **Blocks all rm commands**
-- ❌ **Blocks git reset --hard, git clean**
-- ❌ **Blocks git push --force**
-- ❌ **Blocks package uninstall**
+The example [command hook](validate-bash-command.sh) illustrates a check for common mistakes. Review it and test with disposable files before use. Pattern matching misses some ways to modify files. If a guard trips, resolve the path or scope mismatch before proceeding.
 
-```bash
-cp ~/Documents/vibe-coding-guide/permissions-create-only.json ~/.claude/settings.local.json
-```
-
-**Why Create-Only is safe:** Every change is tracked in git. You can always revert:
-```bash
-git reset --hard HEAD  # Undo all changes
-git clean -fd          # Remove untracked files
-```
-
-### Tier 3: Development (coming soon)
-Full development including controlled deletions with PreToolUse hooks.
-
-### Quick Comparison
-
-| Operation | Read-Only | Create-Only | Development |
-|-----------|-----------|-------------|-------------|
-| Read files | ✅ | ✅ | ✅ |
-| Git status/log/diff | ✅ | ✅ | ✅ |
-| Edit files | ❌ | ✅ | ✅ |
-| Git add/commit/push | ❌ | ✅ | ✅ |
-| Install packages | ❌ | ✅ | ✅ |
-| Delete files (rm) | ❌ | ❌ | ⚠️ |
-| Force push | ❌ | ❌ | ❌ |
-
-⚠️ = Allowed with restrictions
-
-**Full documentation:** See [PERMISSIONS.md](PERMISSIONS.md) for complete details, safety tips, and customization.
-
-**Switch anytime:**
-```bash
-# More restrictive for sensitive work
-cp ~/Documents/vibe-coding-guide/permissions-read-only.json ~/.claude/settings.local.json
-
-# More permissive for trusted projects
-cp ~/Documents/vibe-coding-guide/permissions-create-only.json ~/.claude/settings.local.json
-```
-
-Changes take effect immediately.
-
----
-
-## 13. Safety: Protect Against Accidental Deletions
-
-**Critical if using `--dangerously-skip-permissions`:** When you skip permission prompts for faster workflow, you lose the safety net. Add PreToolUse hooks to block catastrophic commands.
-
-**Real incidents:** Multiple users have accidentally wiped home directories with `rm -rf` commands when Claude misunderstood cleanup tasks. [See GitHub issues](https://github.com/anthropics/claude-code/issues?q=rm+-rf+deleted).
-
-### Quick Setup
-
-Copy [`validate-bash-command.sh`](./validate-bash-command.sh) to intercept dangerous commands before execution:
-
-```bash
-mkdir -p ~/.claude/hooks
-cp validate-bash-command.sh ~/.claude/hooks/
-chmod +x ~/.claude/hooks/validate-bash-command.sh
-```
-
-The script blocks:
-
-1. **Catastrophic patterns:** `rm -rf /`, `rm -rf ~`, `rm -rf $HOME`, `rm -rf *`
-2. **Home directory paths:** Anything starting with `~/`, `/Users/`, `/home/`
-3. **Current directory deletion:** `rm -rf .` or `rm -rf ..`
-4. **Recursive rm from home:** If you're in `~`, blocks ALL `rm -r` commands
-5. **iCloud Drive:** ANY deletion from `~/Library/Mobile Documents/`
-
-**Config in `~/.claude/settings.json`:**
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/validate-bash-command.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-The hook receives JSON on stdin, checks patterns, and returns exit code 2 to block dangerous commands.
-
-**What's still allowed:**
-- `rm -rf node_modules` from project directories
-- `rm -rf dist`, `.next`, `build` (relative paths from projects)
-- Normal file operations
-
-**If a command is blocked but you need it:**
-- Run it manually in your terminal
-- Use relative paths instead of absolute (`./folder` vs `~/code/folder`)
-- Move to trash: `mv ~/old-project ~/.Trash/`
-
-**Version control your Claude config:** Put `~/.claude` in a private GitHub repo so you can track changes and rollback if needed.
-
-### Gemini CLI Safety
-
-**Gemini CLI doesn't support PreToolUse hooks**, so it can't intercept commands before execution. Instead, add safety rules to `~/.gemini/GEMINI.md`:
-
-```markdown
-# Critical: Protect Against Accidental Deletions
-
-**NEVER run these commands:**
-- `rm -rf /`, `rm -rf ~`, `rm -rf $HOME`
-- `rm -rf *`, `rm -rf .`, `rm -rf ..`
-- Any `rm` on paths starting with `~/`, `/Users/`, `/home/`
-- ANY deletion from iCloud Drive (`~/Library/Mobile Documents/`)
-
-**When in home directory:**
-- Do NOT use recursive `rm` commands
-- Ask user to confirm first
-
-**If deletion requested from important paths:**
-1. Ask user to confirm the exact path
-2. Suggest safer alternatives (move to trash)
-3. Remind that manual terminal deletion is safer
-```
-
-This relies on the AI following instructions rather than technical enforcement. Less reliable than hooks, but better than nothing.
-
-### Shell-Level Protection (Manual Commands)
-
-Add these functions to your shell profile for protection even when typing commands manually:
-
-**Block catastrophic rm patterns + iCloud (works in zsh and bash):**
-```bash
-# Add to ~/.zshrc or ~/.bash_profile
-function rm() {
-  # Block catastrophic patterns (use /bin/rm to bypass if truly needed)
-  case "$*" in
-    *-rf\ /*|*-rf\ ~*|*-rf\ \$HOME*|*-rf\ .)
-      echo "⛔ Blocked catastrophic rm. Use /bin/rm if you really mean it."
-      return 1 ;;
-  esac
-  # Block in iCloud directories
-  if [[ "$PWD" == *"Mobile Documents"* ]] || [[ "$PWD" == *"iCloud Drive"* ]]; then
-    echo "⛔ No rm in iCloud directories"
-    return 1
-  fi
-  command rm "$@"
-}
-```
-
-This blocks patterns you'd never intentionally type (`rm -rf /`, `rm -rf ~`, `rm -rf .`) while allowing normal operations like `rm -rf node_modules`.
-
-**Visual iCloud warning in prompt (zsh):**
-```bash
-# Add to ~/.zshrc
-function in_icloud() {
-  [[ "$PWD" == *"Mobile Documents"* ]] || [[ "$PWD" == *"iCloud Drive"* ]]
-}
-
-setopt PROMPT_SUBST
-PROMPT='%F{cyan}%n@%m%f %F{yellow}%~%f $(in_icloud && echo "%F{red}⚠️ iCloud%f") %# '
-```
-
-**Visual iCloud warning in prompt (bash):**
-```bash
-# Add to ~/.bash_profile
-function in_icloud() {
-  [[ "$PWD" == *"Mobile Documents"* ]] || [[ "$PWD" == *"iCloud Drive"* ]]
-}
-
-PS1='\[\033[36m\]\u@\h\[\033[0m\] \[\033[33m\]\w\[\033[0m\]$(in_icloud && echo " \[\033[31m\]⚠️ iCloud\[\033[0m\]") \$ '
-```
-
-These protect you from accidentally running dangerous commands yourself, not just when AI does it.
-
-**Start new shells in ~/code (not home):**
-```bash
-# Add to ~/.zshrc or ~/.bash_profile
-# Reduces risk of accidentally running commands in home directory
-if [[ $PWD == $HOME ]]; then
-  cd ~/code  # or your preferred projects directory
-fi
-```
-
-**Keep API keys out of shell configs:**
-```bash
-# In ~/.zshrc or ~/.bash_profile - add this line:
-[[ -f ~/.secrets ]] && source ~/.secrets
-
-# Then create ~/.secrets (never commit this file):
-export OPENAI_API_KEY="sk-..."
-export ANTHROPIC_API_KEY="sk-ant-..."
-```
-
-This way your `.zshrc` is safe to share/commit, and secrets stay in a separate file.
+Keep credentials out of shell profiles and repositories. Version only the reviewed, shareable parts of your setup.
 
 ---
 
@@ -922,38 +649,16 @@ Check available MCPs at: https://github.com/modelcontextprotocol/servers
 
 You can have Claude Code launch multiple [Codex](https://github.com/openai/codex) agents in parallel tmux panes to work on different tickets simultaneously. This is great for parallelizing independent work items.
 
-**The pattern:**
+Give each writer a separate worktree. Start from the agreed revision and check for local changes before branching. Here is an example from the root of a clean repository.
 
 ```bash
-# Step 1: Write prompts to temp files (avoids shell quoting issues)
-cat > /tmp/codex-prompt-1.txt << 'EOF'
-Implement feature X. Source files in src/. Build with: npm run build
-EOF
-
-cat > /tmp/codex-prompt-2.txt << 'EOF'
-Fix bug Y in api/routes.ts. Build with: npm run build
-EOF
-
-# Step 2: Create a tmux window with split panes
-tmux new-window -n codex-work
-tmux split-window -h    # side-by-side layout
-
-# Step 3: Launch Codex in each pane
-tmux send-keys -t 0 'cd ~/myproject && codex -m gpt-5.2-codex \
-  -c model_reasoning_effort=high --full-auto \
-  "$(cat /tmp/codex-prompt-1.txt)"' Enter
-
-tmux send-keys -t 1 'cd ~/myproject && codex -m gpt-5.2-codex \
-  -c model_reasoning_effort=high --full-auto \
-  "$(cat /tmp/codex-prompt-2.txt)"' Enter
+git worktree add -b feature-x ../feature-x HEAD
+git worktree add -b fix-y ../fix-y HEAD
+tmux new-window -n codex-work -c "$PWD/../feature-x"
+tmux split-window -h -c "$PWD/../fix-y"
 ```
 
-**Key tips:**
-- **Always write prompts to files** — multiline prompts with `tmux send-keys` and quotes will break
-- **Reasoning effort** uses `-c model_reasoning_effort=high` (not `--effort`)
-- **`--full-auto`** skips approval prompts so agents run autonomously
-- **Rearrange panes** with `tmux join-pane -s %ID -t %TARGET -h` (horizontal) or `-v` (vertical)
-- **Monitor output** with `tmux capture-pane -t SESSION:WINDOW.PANE -p | tail -20`
+Start a coding session in each pane using its usual approvals. Give each agent a distinct task, verification command and place to report results. Split shared test databases and ports too. Check that each session starts work and can report a blocker. Review the combined diff and rerun tests after integration.
 
 **Layout variants:**
 ```bash
